@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+@import 'tailwindcss';
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  font-family: 'Inter', 'Pretendard', -apple-system, sans-serif;
+  background: #141712;
+}
+
+/* 가로 스크롤 금지 (Layout 규칙) */
+body {
+  overflow-x: hidden;
+}
+
+/* Google Maps 기본 UI 잔여 요소 숨김 */
+.gm-style-cc,
+.gm-svpc,
+.gm-style-mtc {
+  display: none !important;
+}
+
+button:active {
+  transform: scale(0.97);
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+}

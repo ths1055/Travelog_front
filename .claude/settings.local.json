@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm --version)",
+      "Bash(npm create *)",
+      "Bash(ls /private/tmp/claude-501/-Users-jihyun-Desktop-------Travelog/dd41428f-eafe-4608-9aa8-c45ef1edfd67/scratchpad/travelog-scaffold && cp -R /private/tmp/claude-501/-Users-jihyun-Desktop-------Travelog/dd41428f-eafe-4608-9aa8-c45ef1edfd67/scratchpad/travelog-scaffold/. \"/Users/jihyun/Desktop/지현/호주/Travelog/\" && ls -la \"/Users/jihyun/Desktop/지현/호주/Travelog\")",
+      "Bash(npm install *)",
+      "Bash(python3 -)",
+      "Bash(sed -i '' 's/<title>travelog-scaffold<\\\\/title>/<title>Travelog<\\\\/title>/; s/<html lang=\"en\">/<html lang=\"ko\">/; s/initial-scale=1.0/initial-scale=1.0, viewport-fit=cover/' index.html)",
+      "Bash(npm run *)",
+      "Bash(command -v chromium-cli)",
+      "Bash(ls /Applications | grep -i chrome; ls ~/Library/Caches/ms-playwright 2>/dev/null | head -3)",
+      "Read(//Applications/**)",
+      "Read(//Users/jihyun/Library/Caches/**)",
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --window-size=430,932 --virtual-time-budget=15000 --screenshot=home.png http://localhost:5173)",
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --window-size=430,932 --virtual-time-budget=12000 --enable-logging=stderr --dump-dom http://localhost:5173)"
+    ]
+  }
+}

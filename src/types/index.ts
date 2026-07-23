@@ -1,0 +1,86 @@
+// DB Schema(CLAUDE.md) 기반 도메인 타입 정의
+
+export type TravelStatus = 'ON_TRIP' | 'COMPLETED';
+export type WeatherType = 'SUNNY' | 'CLOUDY' | 'RAINY';
+
+export interface Photo {
+  id: string;
+  travelId: string;
+  placeId: string | null;
+  imageUrl: string;
+  /** EXIF에서 추출한 촬영 일시 (ISO). 없으면 null */
+  exifDate: string | null;
+  /** EXIF GPS. 없으면 null → 수동 지정 or 건너뛰기 대상 */
+  latitude: number | null;
+  longitude: number | null;
+}
+
+export interface Place {
+  id: string;
+  travelId: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** 방문 순서 (시간순 정렬 결과) */
+  order: number;
+  /** 대표 방문 시각 (표시용, ex. "10:30 AM") */
+  timeLabel: string;
+}
+
+export interface Diary {
+  id: string;
+  travelId: string;
+  placeId: string;
+  content: string;
+  weather: WeatherType | null;
+  aiGenerated: boolean;
+}
+
+export interface Travel {
+  id: string;
+  title: string;
+  /** AI 생성 제목 (SRS: AI 제목/요약 생성) */
+  aiTitle: string;
+  coverPhotoId: string | null;
+  coverImageUrl: string;
+  country: string;
+  startDate: string;
+  endDate: string;
+  createdAt: string;
+  /** 사용자가 수동으로 상태를 지정한 경우. 자동 판정보다 우선 */
+  manualStatus: TravelStatus | null;
+  places: Place[];
+  photos: Photo[];
+  diaries: Diary[];
+}
+
+/** SRS 1.2 - 홈 지구본에 표시되는 여행지 마커 */
+export interface MapMarkerData {
+  id: string;
+  name: string;
+  latitude: number;
+  longitude: number;
+  /** SRS 1.2.1 / 1.2.2 - 방문 여부에 따라 색 구분 */
+  visited: boolean;
+  /** SRS 1.2.3 - 방문 순서 (점선 경로 연결 순서) */
+  order: number;
+}
+
+/** 검색 결과로 노출되는 다른 사용자의 공개 여행 */
+export interface PublicTravel {
+  id: string;
+  title: string;
+  imageUrl: string;
+  country: string;
+  durationDays: number;
+  tags: string[];
+  places: Array<Pick<Place, 'name' | 'timeLabel'>>;
+}
+
+export interface UserProfile {
+  id: string;
+  nickname: string;
+  bio: string;
+  avatarUrl: string;
+  isGuest: boolean;
+}

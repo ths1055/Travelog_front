@@ -1,0 +1,40 @@
+import type { ReactNode } from 'react';
+import { Route, Routes } from 'react-router-dom';
+import AppLayout from './layouts/AppLayout';
+import HomePage from './pages/HomePage';
+import ProfilePage from './pages/ProfilePage';
+import SearchPage from './pages/SearchPage';
+import TravelsPage from './pages/TravelsPage';
+
+export default function App() {
+  return (
+    <Routes>
+      {/* BottomNav가 있는 메인 탭 화면들 */}
+      <Route element={<AppLayout />}>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/travels" element={<TravelsPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
+      </Route>
+      {/* 전체 화면 페이지 (BottomNav 없음) */}
+      <Route
+        path="/search"
+        element={
+          <FullScreen>
+            <SearchPage />
+          </FullScreen>
+        }
+      />
+    </Routes>
+  );
+}
+
+/** BottomNav 없는 전체 화면 컨테이너 (모바일 430px 규칙 동일 적용) */
+function FullScreen({ children }: { children: ReactNode }) {
+  return (
+    <div className="flex min-h-dvh justify-center bg-[#141712]">
+      <div className="relative h-dvh w-full max-w-[430px] min-w-[320px] overflow-hidden bg-white">
+        {children}
+      </div>
+    </div>
+  );
+}
