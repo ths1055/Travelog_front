@@ -9,11 +9,13 @@ import BottomNav from '../components/navigation/BottomNav';
 export default function AppLayout() {
   return (
     <div className="flex min-h-dvh justify-center bg-[#141712]">
-      <div className="relative flex h-dvh w-full max-w-[430px] min-w-[320px] flex-col overflow-hidden bg-black">
-        <main className="relative min-h-0 flex-1">
+      <div className="relative flex h-dvh w-full max-w-[430px] min-w-[320px] flex-col overflow-hidden">
+        <main className="relative h-full flex-1">
           <Outlet />
         </main>
-        <BottomNav />
+        <div className="absolute bottom-0 left-0 right-0 z-50">
+          <BottomNav />
+        </div>
       </div>
     </div>
   );

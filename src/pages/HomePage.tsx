@@ -62,7 +62,7 @@ export default function HomePage() {
 
       {/* 하단 여행 카드 (컴팩트 고정) */}
       {featuredTravel && (
-        <div className="absolute bottom-0 left-0 z-30 w-full px-5 pb-6">
+        <div className="absolute bottom-25 left-0 z-30 w-full px-5 pb-6">
           <TripSummaryCard
             travel={featuredTravel}
             onOpen={(travelId) => navigate(`/travels/${travelId}`)}
