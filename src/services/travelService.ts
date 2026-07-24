@@ -51,9 +51,60 @@ export async function fetchTravelById(travelId: string): Promise<Travel | null> 
 export async function fetchPublicTravels(keyword: string): Promise<PublicTravel[]> {
   await simulateLatency();
   // 예외 처리: 빈 키워드는 빈 결과
-  const trimmed = keyword.trim();
+  const trimmed = keyword.trim().toLowerCase();
   if (!trimmed) return [];
-  return publicTravels;
+  return publicTravels.filter((t) => {
+    const haystack = [t.title, t.country, ...t.tags, ...t.keywords].map((s) =>
+      s.toLowerCase(),
+    );
+    return haystack.some((s) => s.includes(trimmed));
+  });
+}
+
+export async function fetchPublicTravelById(publicId: string): Promise<PublicTravel | null> {
+  await simulateLatency();
+  return publicTravels.find((t) => t.id === publicId) ?? null;
+}
+
+/**
+ * "내 여행으로 가져오기" - 다른 사용자의 공개 여행을 내 Travel로 복사한다.
+ * 사진은 없으므로 커버는 공개 여행 이미지를 쓰고,
+ * 아직 가보지 않은 계획이므로 홈 지구본에는 미방문(회색) 마커로 추가한다 (SRS 1.2.2).
+ */
+export async function importPublicTravel(publicId: string): Promise<Travel> {
+  await simulateLatency(0);
+  const source = publicTravels.find((t) => t.id === publicId);
+  // 예외 처리: 존재하지 않는 공개 여행
+  if (!source) throw new Error('여행을 찾을 수 없어요');
+
+  const travelId = `imported-${publicId}-${Date.now()}`;
+  const today = new Date().toISOString().slice(0, 10);
+  const travel: Travel = {
+    id: travelId,
+    title: source.title,
+    aiTitle: source.title,
+    coverPhotoId: null,
+    coverImageUrl: source.imageUrl,
+    country: source.country,
+    startDate: today,
+    endDate: today,
+    createdAt: new Date().toISOString(),
+    // 사진이 없어 자동 판정이 endDate(오늘) 기준 ON TRIP으로 잘못 뜨는 것을 막기 위해
+    // 수동 COMPLETED로 시작. 실제 떠나면 상태 변경 시트에서 바꿀 수 있다 (확정사항 #1)
+    manualStatus: 'COMPLETED',
+    places: source.places.map((p, i) => ({
+      id: `${travelId}-place-${i + 1}`,
+      travelId,
+      name: p.name,
+      latitude: p.latitude,
+      longitude: p.longitude,
+      order: i + 1,
+      timeLabel: p.timeLabel,
+    })),
+    photos: [],
+    diaries: [],
+  };
+  return addTravel(travel, { visited: false });
 }
 
 /** 내부 store 직접 갱신용 (이후 단계에서 upload/edit 서비스가 사용) */
@@ -193,7 +244,10 @@ export async function savePlaceDiary(
  * 업로드 분석으로 생성된 여행을 저장한다 (확정사항 #2).
  * 홈 지구본에도 새 여행지 마커(방문 완료)를 추가해 즉시 반영한다.
  */
-export async function addTravel(travel: Travel): Promise<Travel> {
+export async function addTravel(
+  travel: Travel,
+  options: { visited: boolean } = { visited: true },
+): Promise<Travel> {
   await simulateLatency(0);
   travels = [travel, ...travels];
 
@@ -207,7 +261,9 @@ export async function addTravel(travel: Travel): Promise<Travel> {
         name: travel.title,
         latitude: firstPlace.latitude,
         longitude: firstPlace.longitude,
-        visited: true, // SRS 1.2.1 - 사진을 찍고 온 곳이므로 방문 완료
+        // SRS 1.2.1 - 사진 업로드 여행은 방문 완료(빨강),
+        // SRS 1.2.2 - 가져온 계획 여행은 미방문(회색)
+        visited: options.visited,
         order: nextOrder,
       },
     ];

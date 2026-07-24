@@ -4,6 +4,7 @@ import AppLayout from './layouts/AppLayout';
 import HomePage from './pages/HomePage';
 import PlaceDetailPage from './pages/PlaceDetailPage';
 import ProfilePage from './pages/ProfilePage';
+import SearchDetailPage from './pages/SearchDetailPage';
 import SearchPage from './pages/SearchPage';
 import TravelDetailPage from './pages/TravelDetailPage';
 import TravelsPage from './pages/TravelsPage';
@@ -23,6 +24,14 @@ export default function App() {
         element={
           <FullScreen>
             <SearchPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/search/:publicId"
+        element={
+          <FullScreen>
+            <SearchDetailPage />
           </FullScreen>
         }
       />

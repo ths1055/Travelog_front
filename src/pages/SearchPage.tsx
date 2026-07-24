@@ -1,20 +1,143 @@
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { fetchPublicTravels } from '../services/travelService';
+import type { PublicTravel } from '../types';
 
-/** 여행 검색. 다음 단계에서 구현 예정 (stub) */
+/** 검색어 추천 칩 */
+const SUGGESTED_KEYWORDS = ['일본', '오사카', '도쿄', '제주', '벚꽃'] as const;
+/** 입력 후 검색 실행까지 디바운스 (ms) */
+const SEARCH_DEBOUNCE_MS = 250;
+
+/**
+ * 여행 검색 — 추천 태그 → 키워드 입력 → 공개 여행 결과 리스트
+ */
 export default function SearchPage() {
   const navigate = useNavigate();
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [keyword, setKeyword] = useState('');
+  const [results, setResults] = useState<PublicTravel[]>([]);
+  const [searching, setSearching] = useState(false);
+
+  useEffect(() => {
+    inputRef.current?.focus();
+  }, []);
+
+  // 디바운스 검색. 이전 요청 결과가 늦게 도착해도 무시 (cancelled)
+  useEffect(() => {
+    const trimmed = keyword.trim();
+    if (!trimmed) {
+      setResults([]);
+      setSearching(false);
+      return;
+    }
+    let cancelled = false;
+    setSearching(true);
+    const timer = setTimeout(() => {
+      fetchPublicTravels(trimmed)
+        .then((data) => {
+          if (!cancelled) setResults(data);
+        })
+        .catch((err) => console.error('[SearchPage] 검색 실패', err))
+        .finally(() => {
+          if (!cancelled) setSearching(false);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [keyword]);
+
+  const hasKeyword = keyword.trim().length > 0;
+
   return (
-    <div className="flex h-full flex-col bg-white px-6 pt-12">
-      <button
-        type="button"
-        aria-label="뒤로 가기"
-        onClick={() => navigate(-1)}
-        className="flex h-11 w-11 items-center justify-center rounded-full bg-zinc-100 text-black"
-      >
-        <ArrowLeft className="h-5 w-5" />
-      </button>
-      <p className="mt-6 text-sm font-bold text-zinc-400">검색은 다음 단계에서 구현됩니다.</p>
+    <div className="flex h-full flex-col bg-white">
+      {/* 검색 헤더 */}
+      <div className="flex shrink-0 items-center gap-3 px-6 pt-12 pb-4">
+        <button
+          type="button"
+          aria-label="뒤로 가기"
+          onClick={() => navigate('/')}
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-black"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <div className="relative flex-1">
+          <input
+            ref={inputRef}
+            type="text"
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            placeholder="국가 또는 도시를 검색하세요"
+            className="h-11 w-full rounded-full bg-zinc-100 px-4 pr-10 text-sm font-bold text-black placeholder-zinc-400"
+          />
+          {hasKeyword && (
+            <button
+              type="button"
+              aria-label="검색어 지우기"
+              onClick={() => setKeyword('')}
+              className="absolute top-1/2 right-3 -translate-y-1/2 text-zinc-400"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* 추천 키워드 (입력 전) */}
+      {!hasKeyword && (
+        <div className="flex-1 overflow-y-auto px-6 pt-8">
+          <p className="mb-6 text-xl font-black text-black">어디로 떠나고 싶으세요?</p>
+          <div className="flex flex-wrap gap-2">
+            {SUGGESTED_KEYWORDS.map((term) => (
+              <button
+                key={term}
+                type="button"
+                className="rounded-full bg-zinc-100 px-4 py-2 text-sm font-bold text-black"
+                onClick={() => setKeyword(term)}
+              >
+                {term}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 검색 결과 */}
+      {hasKeyword && (
+        <div className="flex-1 space-y-4 overflow-y-auto px-6 pt-4 pb-8">
+          {/* 예외 처리: 결과 없음 */}
+          {!searching && results.length === 0 && (
+            <p className="pt-16 text-center text-sm font-bold text-zinc-400">
+              '{keyword.trim()}'에 대한 검색 결과가 없어요
+            </p>
+          )}
+          {results.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => navigate(`/search/${item.id}`)}
+              className="w-full cursor-pointer overflow-hidden rounded-[2rem] border border-zinc-100 bg-white text-left shadow-lg"
+            >
+              <div className="h-40 bg-zinc-200">
+                <img
+                  src={item.imageUrl}
+                  alt={item.title}
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <div className="p-5">
+                <h3 className="text-lg font-black text-black">{item.title}</h3>
+                <p className="mt-1 text-xs font-bold text-zinc-400">
+                  {item.country} · {item.durationDays}일 ·{' '}
+                  {item.tags.map((tag) => `#${tag}`).join(' ')}
+                </p>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

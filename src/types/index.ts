@@ -66,6 +66,14 @@ export interface MapMarkerData {
   order: number;
 }
 
+/** 공개 여행의 방문지 (가져오기 시 내 Place로 복사되므로 좌표 포함) */
+export interface PublicPlace {
+  name: string;
+  timeLabel: string;
+  latitude: number;
+  longitude: number;
+}
+
 /** 검색 결과로 노출되는 다른 사용자의 공개 여행 */
 export interface PublicTravel {
   id: string;
@@ -74,7 +82,9 @@ export interface PublicTravel {
   country: string;
   durationDays: number;
   tags: string[];
-  places: Array<Pick<Place, 'name' | 'timeLabel'>>;
+  /** 검색 매칭용 키워드 (제목/태그 외 추가 검색어) */
+  keywords: string[];
+  places: PublicPlace[];
 }
 
 export interface UserProfile {
