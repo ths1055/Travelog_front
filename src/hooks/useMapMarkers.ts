@@ -10,6 +10,16 @@ export function useMapMarkers() {
   const [markers, setMarkers] = useState<MapMarkerData[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // 업로드 등으로 서버 상태가 바뀐 뒤 재조회 (SRS 1.2.4 - 즉시 갱신)
+  const refresh = useCallback(async () => {
+    try {
+      setMarkers(await fetchMapMarkers());
+    } catch (err) {
+      // 예외 처리: 조회 실패 시 기존 마커 유지
+      console.error('[useMapMarkers] 마커 조회 실패', err);
+    }
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     fetchMapMarkers()
@@ -34,5 +44,5 @@ export function useMapMarkers() {
     setMarkers(next);
   }, []);
 
-  return { markers, loading, toggleVisited };
+  return { markers, loading, toggleVisited, refresh };
 }

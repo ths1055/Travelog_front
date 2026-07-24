@@ -42,11 +42,23 @@ export const MARKER = {
 /** 여행 상태 자동 판정: 마지막 사진 촬영일 기준 N일 이내면 ON TRIP */
 export const TRIP_ACTIVE_THRESHOLD_DAYS = 2;
 
-/** 업로드 분석(EXIF/AI) 모의 지연 시간 (ms) */
-export const UPLOAD_ANALYSIS_DELAY_MS = 2000;
+/** 업로드 분석 관련 설정 */
+export const UPLOAD = {
+  /** 같은 방문지(Place)로 묶는 사진 간 거리 임계값 (m) */
+  PLACE_CLUSTER_RADIUS_M: 300,
+  /** 분석 오버레이 최소 표시 시간 (ms) - 너무 빨리 사라져 깜빡이는 것 방지 */
+  MIN_ANALYSIS_OVERLAY_MS: 1200,
+} as const;
 
 /** 토스트 표시 시간 (ms) */
 export const TOAST_DURATION_MS = 2000;
+
+/** SRS 5.2 - 날씨 선택 칩 옵션 */
+export const WEATHER_OPTIONS = [
+  { type: 'SUNNY', label: '☀️ 맑음' },
+  { type: 'CLOUDY', label: '☁️ 흐림' },
+  { type: 'RAINY', label: '🌧️ 비' },
+] as const;
 
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '';
 export const GOOGLE_MAPS_API_KEY: string =

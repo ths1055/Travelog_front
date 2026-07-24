@@ -1,9 +1,15 @@
 import { Plus, Search } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import GlobeMap from '../components/map/GlobeMap';
+import Toast from '../components/common/Toast';
 import TripSummaryCard from '../components/home/TripSummaryCard';
+import GlobeMap from '../components/map/GlobeMap';
+import AnalysisOverlay from '../components/upload/AnalysisOverlay';
+import LocationMissingModal from '../components/upload/LocationMissingModal';
+import UploadSheet from '../components/upload/UploadSheet';
 import { useMapMarkers } from '../hooks/useMapMarkers';
+import { useToast } from '../hooks/useToast';
+import { useUploadFlow } from '../hooks/useUploadFlow';
 import { fetchTravels } from '../services/travelService';
 import type { Travel } from '../types';
 import { getTravelStatus } from '../utils/travelStatus';
@@ -11,25 +17,35 @@ import { getTravelStatus } from '../utils/travelStatus';
 /**
  * SRS 1 - 홈 화면 (지구본)
  * - 1.1 지구본 지도 조회 + 1.2 여행 경로 시각화 → GlobeMap
- * - 1.3.3 여행 리스트 이동은 BottomNav, 검색/업로드는 헤더 버튼
+ * - 업로드 플로우: + 버튼 → UploadSheet → 분석 → (GPS 누락 안내) → 카드/마커 갱신
  */
 export default function HomePage() {
   const navigate = useNavigate();
-  const { markers, toggleVisited } = useMapMarkers();
+  const { markers, toggleVisited, refresh } = useMapMarkers();
+  const { toastMessage, showToast } = useToast();
   const [featuredTravel, setFeaturedTravel] = useState<Travel | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
-    fetchTravels().then((travels) => {
-      if (cancelled) return;
-      // 진행 중(ON_TRIP) 여행 우선, 없으면 최신 여행 카드 노출
-      const onTrip = travels.find((t) => getTravelStatus(t) === 'ON_TRIP');
-      setFeaturedTravel(onTrip ?? travels[0] ?? null);
-    });
-    return () => {
-      cancelled = true;
-    };
+  const loadFeaturedTravel = useCallback(async () => {
+    const travels = await fetchTravels();
+    // 진행 중(ON_TRIP) 여행 우선, 없으면 최신 여행 카드 노출
+    const onTrip = travels.find((t) => getTravelStatus(t) === 'ON_TRIP');
+    setFeaturedTravel(onTrip ?? travels[0] ?? null);
   }, []);
+
+  // 확정사항 #2 - 업로드 완료 시 상세로 이동하지 않고 지도 마커 + 하단 카드만 갱신
+  const handleUploadComplete = useCallback(() => {
+    void refresh();
+    void loadFeaturedTravel();
+  }, [refresh, loadFeaturedTravel]);
+
+  const upload = useUploadFlow({ onComplete: handleUploadComplete, showToast });
+
+  useEffect(() => {
+    void loadFeaturedTravel();
+  }, [loadFeaturedTravel]);
+
+  // 확정사항 #5 - 페이지 이탈 시 열려 있는 시트/오버레이 초기화
+  useEffect(() => upload.reset, [upload.reset]);
 
   return (
     <div className="relative h-full w-full">
@@ -52,7 +68,7 @@ export default function HomePage() {
           <button
             type="button"
             aria-label="새 여행 업로드"
-            // TODO(Upload Flow 단계): 업로드 바텀시트 연결
+            onClick={upload.openSheet}
             className="flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-md"
           >
             <Plus className="h-6 w-6" />
@@ -69,6 +85,20 @@ export default function HomePage() {
           />
         </div>
       )}
+
+      {/* 업로드 플로우 오버레이 */}
+      <UploadSheet
+        open={upload.step === 'sheet'}
+        onClose={upload.reset}
+        onFilesSelected={upload.handleFilesSelected}
+      />
+      <AnalysisOverlay visible={upload.step === 'analyzing'} />
+      <LocationMissingModal
+        visible={upload.step === 'missingLocation'}
+        missingCount={upload.missingCount}
+        onSkip={upload.handleSkipMissing}
+      />
+      <Toast message={toastMessage} />
     </div>
   );
 }

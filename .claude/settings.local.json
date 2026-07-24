@@ -13,7 +13,12 @@
       "Read(//Applications/**)",
       "Read(//Users/jihyun/Library/Caches/**)",
       "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --window-size=430,932 --virtual-time-budget=15000 --screenshot=home.png http://localhost:5173)",
-      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --window-size=430,932 --virtual-time-budget=12000 --enable-logging=stderr --dump-dom http://localhost:5173)"
+      "Bash(\"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome\" --headless --disable-gpu --window-size=430,932 --virtual-time-budget=12000 --enable-logging=stderr --dump-dom http://localhost:5173)",
+      "Bash(curl -sf http://localhost:5173)",
+      "Bash(npm init *)",
+      "Bash(npm i *)",
+      "Bash(node make-test-photos.cjs)",
+      "Bash(node test-upload-flow.cjs)"
     ]
   }
 }

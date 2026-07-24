@@ -2,8 +2,10 @@ import type { ReactNode } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import AppLayout from './layouts/AppLayout';
 import HomePage from './pages/HomePage';
+import PlaceDetailPage from './pages/PlaceDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchPage from './pages/SearchPage';
+import TravelDetailPage from './pages/TravelDetailPage';
 import TravelsPage from './pages/TravelsPage';
 
 export default function App() {
@@ -21,6 +23,22 @@ export default function App() {
         element={
           <FullScreen>
             <SearchPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/travels/:travelId"
+        element={
+          <FullScreen>
+            <TravelDetailPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/travels/:travelId/places/:placeId"
+        element={
+          <FullScreen>
+            <PlaceDetailPage />
           </FullScreen>
         }
       />

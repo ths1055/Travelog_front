@@ -31,7 +31,8 @@ export function useGoogleMaps(): LoadState {
 
     if (!existing) {
       script.id = SCRIPT_ID;
-      script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}`;
+      // language=ko: 지오코딩 결과(방문지 이름)를 브라우저 언어와 무관하게 한국어로 고정
+      script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_MAPS_API_KEY}&language=ko&region=KR`;
       script.async = true;
       script.defer = true;
       document.head.appendChild(script);
