@@ -1,9 +1,133 @@
-/** SRS 1.3.1 - 계정(프로필). 다음 단계에서 구현 예정 (stub) */
+import { Settings } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import Toast from '../components/common/Toast';
+import { COUNTRY_FLAGS, DEFAULT_COUNTRY_FLAG } from '../constants/countryFlags';
+import { useToast } from '../hooks/useToast';
+import { fetchTravels } from '../services/travelService';
+import { fetchProfile } from '../services/userService';
+import type { Travel, UserProfile } from '../types';
+
+interface CountryStat {
+  country: string;
+  tripCount: number;
+}
+
+/**
+ * SRS 1.3.1 - 계정(프로필).
+ * 통계(국가/여행/사진 수)와 방문 국가 목록은 실제 여행 데이터에서 집계한다.
+ */
 export default function ProfilePage() {
+  const { toastMessage, showToast } = useToast();
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [travels, setTravels] = useState<Travel[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    Promise.all([fetchProfile(), fetchTravels()])
+      .then(([profileData, travelData]) => {
+        if (cancelled) return;
+        setProfile(profileData);
+        setTravels(travelData);
+      })
+      .catch((err) => console.error('[ProfilePage] 조회 실패', err));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const photoCount = travels.reduce((sum, t) => sum + t.photos.length, 0);
+  const countryStats: CountryStat[] = [];
+  for (const travel of travels) {
+    const existing = countryStats.find((c) => c.country === travel.country);
+    if (existing) existing.tripCount += 1;
+    else countryStats.push({ country: travel.country, tripCount: 1 });
+  }
+
+  if (!profile) return <div className="h-full bg-white" />;
+
   return (
-    <div className="flex h-full flex-col bg-white px-6 pt-12">
-      <h2 className="text-2xl font-black text-black">Profile</h2>
-      <p className="mt-4 text-sm font-bold text-zinc-400">다음 단계에서 구현됩니다.</p>
+    <div className="flex h-full flex-col overflow-y-auto bg-white pb-32">
+      {/* 프로필 헤더 */}
+      <div className="flex items-center gap-4 px-6 pt-12 pb-4">
+        <div className="h-16 w-16 overflow-hidden rounded-full bg-zinc-200">
+          <img
+            src={profile.avatarUrl}
+            alt={profile.nickname}
+            className="h-full w-full object-cover"
+          />
+        </div>
+        <div>
+          <h2 className="text-xl font-black text-black">{profile.nickname}</h2>
+          <p className="mt-0.5 text-sm text-zinc-500">{profile.bio}</p>
+        </div>
+      </div>
+
+      {/* 통계 (실데이터 집계) */}
+      <div className="grid grid-cols-3 gap-4 px-6 py-6">
+        <StatItem value={countryStats.length} label="COUNTRIES" />
+        <StatItem value={travels.length} label="TRIPS" />
+        <StatItem value={photoCount} label="PHOTOS" />
+      </div>
+
+      <div className="px-6">
+        {/* 게스트 모드 안내 (로그인 단계에서 상태 연결) */}
+        {profile.isGuest && (
+          <div className="mb-4 rounded-2xl bg-zinc-100 p-4">
+            <p className="text-xs font-bold text-zinc-500">
+              게스트 모드입니다. 로그인하고 기록을 저장하세요.
+            </p>
+          </div>
+        )}
+
+        <h3 className="mb-3 text-sm font-bold tracking-wider text-zinc-400 uppercase">
+          Visited Countries
+        </h3>
+        {/* 예외 처리: 방문 국가가 없는 경우 */}
+        {countryStats.length === 0 ? (
+          <p className="py-6 text-center text-sm font-bold text-zinc-400">
+            아직 방문한 국가가 없어요
+          </p>
+        ) : (
+          countryStats.map((stat) => (
+            <div
+              key={stat.country}
+              className="flex items-center justify-between border-b border-zinc-100 py-4"
+            >
+              <div className="flex items-center gap-3">
+                <span className="text-2xl">
+                  {COUNTRY_FLAGS[stat.country] ?? DEFAULT_COUNTRY_FLAG}
+                </span>
+                <span className="font-bold text-black">{stat.country}</span>
+              </div>
+              <span className="text-xs font-bold text-zinc-400">
+                {stat.tripCount} {stat.tripCount === 1 ? 'trip' : 'trips'}
+              </span>
+            </div>
+          ))
+        )}
+
+        <div className="mt-8 flex justify-center">
+          <button
+            type="button"
+            aria-label="설정"
+            className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500"
+            onClick={() => showToast('곧 제공될 기능이에요')}
+          >
+            <Settings className="h-5 w-5" />
+          </button>
+        </div>
+      </div>
+
+      <Toast message={toastMessage} />
+    </div>
+  );
+}
+
+function StatItem({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="text-center">
+      <div className="text-2xl font-black text-black">{value}</div>
+      <div className="mt-1 text-xs font-bold text-zinc-400">{label}</div>
     </div>
   );
 }
