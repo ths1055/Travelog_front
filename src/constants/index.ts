@@ -22,6 +22,10 @@ export const MAP = {
   MINI_MAP_BOUNDS_PADDING: 40,
   /** Place Detail 미니맵 줌 */
   PLACE_MAP_ZOOM: 15,
+  /** 홈 지도 fitBounds 패딩 (px) */
+  HOME_FIT_BOUNDS_PADDING: 60,
+  /** 마커가 1개뿐일 때 fitBounds 대신 사용할 줌 */
+  SINGLE_MARKER_ZOOM: 10,
 } as const;
 
 /** SRS 1.2 - 여행 경로 시각화 색상 */
@@ -41,6 +45,12 @@ export const MARKER = {
 
 /** 여행 상태 자동 판정: 마지막 사진 촬영일 기준 N일 이내면 ON TRIP */
 export const TRIP_ACTIVE_THRESHOLD_DAYS = 2;
+
+/**
+ * 확정사항 #7 - 홈 지도 스마트 기본값:
+ * ON TRIP이 없을 때, 최근 여행 종료일이 이 일수 이내면 그 여행만 표시
+ */
+export const TRIP_RECENT_THRESHOLD_DAYS = 30;
 
 /** 업로드 분석 관련 설정 */
 export const UPLOAD = {

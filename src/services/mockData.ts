@@ -1,6 +1,6 @@
 // 실제 백엔드 연동 전 사용하는 mock 데이터.
 // travelService가 이 데이터를 in-memory 상태로 관리한다.
-import type { MapMarkerData, PublicTravel, Travel } from '../types';
+import type { PublicTravel, Travel } from '../types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** 오사카 여행이 ON TRIP으로 자동 판정되도록 마지막 촬영일을 어제로 설정 */
@@ -24,15 +24,6 @@ const SEOUL_MARKET_PHOTO =
   'https://images.unsplash.com/photo-1583833008338-31a6657917ab?w=800&auto=format&fit=crop';
 const JEJU_SEONGSAN_PHOTO =
   'https://images.unsplash.com/photo-1548115184-bc6544d06a58?w=800&auto=format&fit=crop';
-
-/** SRS 1.2 - 홈 지구본 마커 (방문 완료/미방문) */
-export const initialMarkers: MapMarkerData[] = [
-  { id: 'tokyo', name: 'Tokyo', latitude: 35.6762, longitude: 139.6503, visited: true, order: 1 },
-  { id: 'kyoto', name: 'Kyoto', latitude: 35.0116, longitude: 135.7681, visited: true, order: 2 },
-  { id: 'osaka', name: 'Osaka', latitude: 34.6937, longitude: 135.5023, visited: true, order: 3 },
-  { id: 'seoul', name: 'Seoul', latitude: 37.5665, longitude: 126.978, visited: false, order: 4 },
-  { id: 'jeju', name: 'Jeju', latitude: 33.4996, longitude: 126.5312, visited: false, order: 5 },
-];
 
 export const initialTravels: Travel[] = [
   {

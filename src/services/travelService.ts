@@ -9,33 +9,55 @@ import type {
   WeatherType,
 } from '../types';
 import type { NewPhotoMeta } from './uploadService';
-import { initialMarkers, initialTravels, publicTravels } from './mockData';
+import { initialTravels, publicTravels } from './mockData';
 
 /** 네트워크 지연 모사 */
 const simulateLatency = (ms = 150) => new Promise((r) => setTimeout(r, ms));
 
-let markers: MapMarkerData[] = [...initialMarkers];
 let travels: Travel[] = initialTravels.map((t) => ({ ...t }));
+/** SRS 1.2.4 - 마커 탭으로 수동 변경한 방문 상태 (placeId → visited). 파생값보다 우선 */
+let visitedOverrides: Record<string, boolean> = {};
+
+/**
+ * 확정사항 #8 - 홈 지도 마커를 여행 데이터에서 파생한다.
+ * 방문지에 사진이 1장 이상 있으면 방문(빨강), 없으면 예정(회색).
+ * 수동 토글(visitedOverrides)이 있으면 그 값이 우선.
+ */
+function deriveMarkers(): MapMarkerData[] {
+  return travels.flatMap((travel) =>
+    travel.places.map((place) => ({
+      id: place.id,
+      travelId: travel.id,
+      name: place.name,
+      latitude: place.latitude,
+      longitude: place.longitude,
+      visited:
+        visitedOverrides[place.id] ??
+        travel.photos.some((photo) => photo.placeId === place.id),
+      order: place.order,
+    })),
+  );
+}
 
 export async function fetchMapMarkers(): Promise<MapMarkerData[]> {
   await simulateLatency();
-  return markers.map((m) => ({ ...m }));
+  return deriveMarkers();
 }
 
 /**
  * SRS 1.2.4 - 방문 상태 변경.
- * 호출 측(Context)이 반환값으로 상태를 갱신해 마커/경로가 즉시 다시 그려진다.
+ * 호출 측이 반환값으로 상태를 갱신해 마커/경로가 즉시 다시 그려진다.
  */
-export async function togglePlaceVisited(markerId: string): Promise<MapMarkerData[]> {
+export async function togglePlaceVisited(placeId: string): Promise<MapMarkerData[]> {
   await simulateLatency(0);
+  const current = deriveMarkers().find((m) => m.id === placeId);
   // 예외 처리: 존재하지 않는 id면 변경 없이 현재 상태 반환
-  const exists = markers.some((m) => m.id === markerId);
-  if (!exists) {
-    console.warn(`[travelService] unknown marker id: ${markerId}`);
-    return markers.map((m) => ({ ...m }));
+  if (!current) {
+    console.warn(`[travelService] unknown place id: ${placeId}`);
+    return deriveMarkers();
   }
-  markers = markers.map((m) => (m.id === markerId ? { ...m, visited: !m.visited } : m));
-  return markers.map((m) => ({ ...m }));
+  visitedOverrides = { ...visitedOverrides, [placeId]: !current.visited };
+  return deriveMarkers();
 }
 
 export async function fetchTravels(): Promise<Travel[]> {
@@ -104,7 +126,8 @@ export async function importPublicTravel(publicId: string): Promise<Travel> {
     photos: [],
     diaries: [],
   };
-  return addTravel(travel, { visited: false });
+  // 사진이 없으므로 확정사항 #8에 따라 자동으로 예정(회색) 마커가 된다
+  return addTravel(travel);
 }
 
 /** 내부 store 직접 갱신용 (이후 단계에서 upload/edit 서비스가 사용) */
@@ -242,31 +265,10 @@ export async function savePlaceDiary(
 
 /**
  * 업로드 분석으로 생성된 여행을 저장한다 (확정사항 #2).
- * 홈 지구본에도 새 여행지 마커(방문 완료)를 추가해 즉시 반영한다.
+ * 홈 마커는 여행 데이터에서 파생되므로(확정사항 #8) 별도 등록이 필요 없다.
  */
-export async function addTravel(
-  travel: Travel,
-  options: { visited: boolean } = { visited: true },
-): Promise<Travel> {
+export async function addTravel(travel: Travel): Promise<Travel> {
   await simulateLatency(0);
   travels = [travel, ...travels];
-
-  const firstPlace = travel.places[0];
-  if (firstPlace && !markers.some((m) => m.id === travel.id)) {
-    const nextOrder = markers.reduce((max, m) => Math.max(max, m.order), 0) + 1;
-    markers = [
-      ...markers,
-      {
-        id: travel.id,
-        name: travel.title,
-        latitude: firstPlace.latitude,
-        longitude: firstPlace.longitude,
-        // SRS 1.2.1 - 사진 업로드 여행은 방문 완료(빨강),
-        // SRS 1.2.2 - 가져온 계획 여행은 미방문(회색)
-        visited: options.visited,
-        order: nextOrder,
-      },
-    ];
-  }
   return { ...travel };
 }

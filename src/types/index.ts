@@ -54,15 +54,22 @@ export interface Travel {
   diaries: Diary[];
 }
 
-/** SRS 1.2 - 홈 지구본에 표시되는 여행지 마커 */
+/**
+ * SRS 1.2 - 홈 지구본에 표시되는 방문지 마커.
+ * 여행(Travel)의 Place에서 파생되며, 확정사항 #8에 따라
+ * visited = 해당 방문지에 사진이 1장 이상 있는지 (수동 토글 시 오버라이드)
+ */
 export interface MapMarkerData {
+  /** placeId */
   id: string;
+  /** 어떤 여행의 방문지인지 (경로는 여행 단위로 연결) */
+  travelId: string;
   name: string;
   latitude: number;
   longitude: number;
-  /** SRS 1.2.1 / 1.2.2 - 방문 여부에 따라 색 구분 */
+  /** SRS 1.2.1 / 1.2.2 - 방문(빨강) / 예정(회색) */
   visited: boolean;
-  /** SRS 1.2.3 - 방문 순서 (점선 경로 연결 순서) */
+  /** SRS 1.2.3 - 여행 내 방문 순서 (점선 경로 연결 순서) */
   order: number;
 }
 

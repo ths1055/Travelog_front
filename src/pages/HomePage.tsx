@@ -1,5 +1,5 @@
 import { Plus, Search } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Toast from '../components/common/Toast';
 import TripSummaryCard from '../components/home/TripSummaryCard';
@@ -7,53 +7,56 @@ import GlobeMap from '../components/map/GlobeMap';
 import AnalysisOverlay from '../components/upload/AnalysisOverlay';
 import LocationMissingModal from '../components/upload/LocationMissingModal';
 import UploadSheet from '../components/upload/UploadSheet';
-import { useMapMarkers } from '../hooks/useMapMarkers';
+import { useHomeMap } from '../hooks/useHomeMap';
 import { useToast } from '../hooks/useToast';
 import { useUploadFlow } from '../hooks/useUploadFlow';
-import { fetchTravels } from '../services/travelService';
-import type { Travel } from '../types';
 import { getTravelStatus } from '../utils/travelStatus';
 
 /**
  * SRS 1 - 홈 화면 (지구본)
  * - 1.1 지구본 지도 조회 + 1.2 여행 경로 시각화 → GlobeMap
+ * - 확정사항 #7: 스마트 기본값(진행 중/최근 여행만 표시, 없으면 전체 합산)
  * - 업로드 플로우: + 버튼 → UploadSheet → 분석 → (GPS 누락 안내) → 카드/마커 갱신
  */
 export default function HomePage() {
   const navigate = useNavigate();
-  const { markers, toggleVisited, refresh } = useMapMarkers();
+  const { travels, smartMode, markersForMode, loading, toggleVisited, refresh } =
+    useHomeMap();
   const { toastMessage, showToast } = useToast();
-  const [featuredTravel, setFeaturedTravel] = useState<Travel | null>(null);
 
-  const loadFeaturedTravel = useCallback(async () => {
-    const travels = await fetchTravels();
-    // 진행 중(ON_TRIP) 여행 우선, 없으면 최신 여행 카드 노출
-    const onTrip = travels.find((t) => getTravelStatus(t) === 'ON_TRIP');
-    setFeaturedTravel(onTrip ?? travels[0] ?? null);
-  }, []);
+  // 진행 중(ON_TRIP) 여행 우선, 없으면 최신 여행 카드 노출
+  const featuredTravel =
+    travels.find((t) => getTravelStatus(t) === 'ON_TRIP') ?? travels[0] ?? null;
+
+  const displayedMarkers = markersForMode(smartMode);
 
   // 확정사항 #2 - 업로드 완료 시 상세로 이동하지 않고 지도 마커 + 하단 카드만 갱신
   const handleUploadComplete = useCallback(() => {
     void refresh();
-    void loadFeaturedTravel();
-  }, [refresh, loadFeaturedTravel]);
+  }, [refresh]);
 
   const upload = useUploadFlow({ onComplete: handleUploadComplete, showToast });
-
-  useEffect(() => {
-    void loadFeaturedTravel();
-  }, [loadFeaturedTravel]);
 
   // 확정사항 #5 - 페이지 이탈 시 열려 있는 시트/오버레이 초기화
   useEffect(() => upload.reset, [upload.reset]);
 
   return (
     <div className="relative h-full w-full">
-      <GlobeMap markers={markers} onMarkerClick={toggleVisited} />
+      <GlobeMap markers={displayedMarkers} onMarkerClick={toggleVisited} />
+
+      {/* 예외 처리: 표시할 방문지가 하나도 없는 극단 상황 */}
+      {!loading && displayedMarkers.length === 0 && (
+        <div className="pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
+          <p className="rounded-full bg-black/50 px-5 py-2.5 text-sm font-bold text-white backdrop-blur-sm">
+            아직 지도에 표시할 여행이 없어요
+          </p>
+        </div>
+      )}
 
       {/* 헤더 */}
       <header className="pointer-events-none absolute top-0 left-0 z-20 flex w-full items-center justify-between px-6 pt-12 pb-6">
-        <h1 className="pointer-events-auto text-3xl font-extrabold tracking-tight text-white">
+        {/* 밝은 2D 지도 위에서도 읽히도록 섀도 처리 */}
+        <h1 className="pointer-events-auto text-3xl font-extrabold tracking-tight text-white [text-shadow:0_1px_10px_rgba(0,0,0,0.5)]">
           Travelog
         </h1>
         <div className="pointer-events-auto flex gap-3">
