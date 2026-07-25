@@ -7,6 +7,8 @@ interface GlobeMapProps {
   markers: MapMarkerData[];
   /** 마커 탭 시 호출 (placeId). 모드에 따라 토글/루트 보기 등 상위에서 결정 */
   onMarkerClick?: (markerId: string) => void;
+  /** 지정되면 해당 위치로 pan + 확대 (전체보기 마커 탭 인터랙션) */
+  focus?: { latitude: number; longitude: number } | null;
 }
 
 /**
@@ -17,7 +19,7 @@ interface GlobeMapProps {
  * - 1.2.4 markers prop 변경 시 마커/경로 즉시 재렌더
  * - 표시 대상(마커 집합)이 바뀌면 해당 영역으로 자동 fitBounds
  */
-export default function GlobeMap({ markers, onMarkerClick }: GlobeMapProps) {
+export default function GlobeMap({ markers, onMarkerClick, focus }: GlobeMapProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markerInstancesRef = useRef<google.maps.Marker[]>([]);
@@ -92,6 +94,7 @@ export default function GlobeMap({ markers, onMarkerClick }: GlobeMapProps) {
           position: { lat: place.latitude, lng: place.longitude },
           map,
           title: place.name,
+          optimized: false, // 개별 DOM 요소로 렌더 (접근성/탭 타겟)
           icon: {
             path: google.maps.SymbolPath.CIRCLE,
             // SRS 1.2.1 / 1.2.2 - 방문(빨강) / 예정(회색) (확정사항 #8)
@@ -126,6 +129,14 @@ export default function GlobeMap({ markers, onMarkerClick }: GlobeMapProps) {
       }
     }
   }, [mapsState, markers, onMarkerClick]);
+
+  // 전체보기 마커 탭 → 해당 위치로 pan + 확대
+  useEffect(() => {
+    const map = mapRef.current;
+    if (mapsState !== 'ready' || !map || !focus) return;
+    map.panTo({ lat: focus.latitude, lng: focus.longitude });
+    map.setZoom(MAP.MARKER_FOCUS_ZOOM);
+  }, [mapsState, focus]);
 
   if (mapsState === 'error') {
     return (

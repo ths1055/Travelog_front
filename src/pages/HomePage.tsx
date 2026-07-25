@@ -2,6 +2,7 @@ import { Layers, Plus, Search } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import Toast from '../components/common/Toast';
+import MarkerSheet from '../components/home/MarkerSheet';
 import TripSummaryCard from '../components/home/TripSummaryCard';
 import GlobeMap from '../components/map/GlobeMap';
 import AnalysisOverlay from '../components/upload/AnalysisOverlay';
@@ -10,6 +11,8 @@ import UploadSheet from '../components/upload/UploadSheet';
 import { useHomeMap } from '../hooks/useHomeMap';
 import { useToast } from '../hooks/useToast';
 import { useUploadFlow } from '../hooks/useUploadFlow';
+import type { MapMarkerData } from '../types';
+import type { HomeMapMode } from '../utils/homeMapView';
 import { getTravelStatus } from '../utils/travelStatus';
 
 /**
@@ -26,14 +29,18 @@ export default function HomePage() {
     useHomeMap();
   const { toastMessage, showToast } = useToast();
 
-  // 전체보기 강제 토글. 로컬 state이므로 Home을 벗어나면 자동 리셋된다
-  const [forceAllView, setForceAllView] = useState(false);
+  // 뷰 모드 오버라이드 (null = 스마트 기본값). 로컬 state라 Home 이탈 시 자동 리셋
+  // - 토글 탭 → { type: 'all' } 강제
+  // - 마커 시트 "이 여행 루트 보기" → { type: 'single', travelId }
+  const [viewOverride, setViewOverride] = useState<HomeMapMode | null>(null);
+  // 전체보기에서 탭한 마커 (바텀시트 대상)
+  const [selectedMarker, setSelectedMarker] = useState<MapMarkerData | null>(null);
 
   // Profile TRIPS 통계 등 외부 진입점에서 전체보기 모드로 열기
   useEffect(() => {
     const state = location.state as { mapView?: string } | null;
     if (state?.mapView === 'all') {
-      setForceAllView(true);
+      setViewOverride({ type: 'all' });
       navigate(location.pathname, { replace: true, state: null });
     }
   }, [location, navigate]);
@@ -42,8 +49,36 @@ export default function HomePage() {
   const featuredTravel =
     travels.find((t) => getTravelStatus(t) === 'ON_TRIP') ?? travels[0] ?? null;
 
-  const effectiveMode = forceAllView ? ({ type: 'all' } as const) : smartMode;
+  const effectiveMode = viewOverride ?? smartMode;
+  const isAllView = effectiveMode.type === 'all';
   const displayedMarkers = markersForMode(effectiveMode);
+
+  /** 토글: 전체보기 중이면 스마트 기본값으로, 아니면 전체보기 강제 */
+  const handleToggleView = () => {
+    setSelectedMarker(null); // 모드 전환 시 열려 있던 시트 정리 (확정사항 #5)
+    setViewOverride(isAllView ? null : { type: 'all' });
+  };
+
+  /**
+   * 마커 탭: 전체보기면 확대 + 바텀시트, 단일 여행 보기면 방문 상태 토글 (SRS 1.2.4)
+   */
+  const handleMarkerClick = useCallback(
+    (placeId: string) => {
+      if (isAllView) {
+        const marker = displayedMarkers.find((m) => m.id === placeId);
+        if (marker) setSelectedMarker(marker);
+        return;
+      }
+      void toggleVisited(placeId);
+    },
+    [isAllView, displayedMarkers, toggleVisited],
+  );
+
+  /** 마커 시트 "이 여행 루트 보기" → 해당 여행 단독 보기 (토글도 비활성으로 갱신됨) */
+  const handleShowRoute = (travelId: string) => {
+    setSelectedMarker(null);
+    setViewOverride({ type: 'single', travelId });
+  };
 
   // 확정사항 #2 - 업로드 완료 시 상세로 이동하지 않고 지도 마커 + 하단 카드만 갱신
   const handleUploadComplete = useCallback(() => {
@@ -57,7 +92,11 @@ export default function HomePage() {
 
   return (
     <div className="relative h-full w-full">
-      <GlobeMap markers={displayedMarkers} onMarkerClick={toggleVisited} />
+      <GlobeMap
+        markers={displayedMarkers}
+        onMarkerClick={handleMarkerClick}
+        focus={selectedMarker}
+      />
 
       {/* 예외 처리: 표시할 방문지가 하나도 없는 극단 상황 */}
       {!loading && displayedMarkers.length === 0 && (
@@ -78,10 +117,10 @@ export default function HomePage() {
           <button
             type="button"
             aria-label="현재 여행 / 전체 여행 전환"
-            aria-pressed={forceAllView}
-            onClick={() => setForceAllView((prev) => !prev)}
+            aria-pressed={isAllView}
+            onClick={handleToggleView}
             className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors ${
-              forceAllView
+              isAllView
                 ? 'border-white bg-white text-black'
                 : 'border-white/20 bg-white/10 text-white'
             }`}
@@ -116,6 +155,18 @@ export default function HomePage() {
           />
         </div>
       )}
+
+      {/* 전체보기 마커 탭 바텀시트 */}
+      <MarkerSheet
+        marker={selectedMarker}
+        travelTitle={
+          selectedMarker
+            ? (travels.find((t) => t.id === selectedMarker.travelId)?.title ?? null)
+            : null
+        }
+        onClose={() => setSelectedMarker(null)}
+        onShowRoute={handleShowRoute}
+      />
 
       {/* 업로드 플로우 오버레이 */}
       <UploadSheet

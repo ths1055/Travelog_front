@@ -26,6 +26,8 @@ export const MAP = {
   HOME_FIT_BOUNDS_PADDING: 60,
   /** 마커가 1개뿐일 때 fitBounds 대신 사용할 줌 */
   SINGLE_MARKER_ZOOM: 10,
+  /** 전체보기에서 마커 탭 시 확대 줌 */
+  MARKER_FOCUS_ZOOM: 13,
 } as const;
 
 /** SRS 1.2 - 여행 경로 시각화 색상 */

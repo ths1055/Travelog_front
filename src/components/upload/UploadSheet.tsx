@@ -22,15 +22,15 @@ export default function UploadSheet({ open, onClose, onFilesSelected }: UploadSh
 
   return (
     <>
-      {/* 백드롭 */}
+      {/* 백드롭 (BottomNav z-50 오버레이보다 위) */}
       <div
-        className={`fixed inset-0 z-40 bg-black/30 transition-opacity ${
+        className={`fixed inset-0 z-[55] bg-black/30 transition-opacity ${
           open ? 'opacity-100' : 'pointer-events-none opacity-0'
         }`}
         onClick={onClose}
       />
       <div
-        className={`fixed bottom-0 left-1/2 z-50 w-full max-w-[430px] -translate-x-1/2 rounded-t-[2rem] bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.2)] transition-transform duration-300 ${
+        className={`fixed bottom-0 left-1/2 z-[60] w-full max-w-[430px] -translate-x-1/2 rounded-t-[2rem] bg-white p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-[0_-10px_40px_rgba(0,0,0,0.2)] transition-transform duration-300 ${
           open ? 'translate-y-0' : 'translate-y-full'
         }`}
         role="dialog"
