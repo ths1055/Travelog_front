@@ -66,10 +66,14 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* 통계 (실데이터 집계) */}
+      {/* 통계 (실데이터 집계). TRIPS는 홈 전체보기로 이동하는 보조 진입점 */}
       <div className="grid grid-cols-3 gap-4 px-6 py-6">
         <StatItem value={countryStats.length} label="COUNTRIES" />
-        <StatItem value={travels.length} label="TRIPS" />
+        <StatItem
+          value={travels.length}
+          label="TRIPS"
+          onClick={() => navigate('/', { state: { mapView: 'all' } })}
+        />
         <StatItem value={photoCount} label="PHOTOS" />
       </div>
 
@@ -134,11 +138,27 @@ export default function ProfilePage() {
   );
 }
 
-function StatItem({ value, label }: { value: number; label: string }) {
-  return (
-    <div className="text-center">
+function StatItem({
+  value,
+  label,
+  onClick,
+}: {
+  value: number;
+  label: string;
+  onClick?: () => void;
+}) {
+  const content = (
+    <>
       <div className="text-2xl font-black text-black">{value}</div>
       <div className="mt-1 text-xs font-bold text-zinc-400">{label}</div>
-    </div>
+    </>
   );
+  if (onClick) {
+    return (
+      <button type="button" onClick={onClick} className="text-center">
+        {content}
+      </button>
+    );
+  }
+  return <div className="text-center">{content}</div>;
 }

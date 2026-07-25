@@ -1,6 +1,6 @@
-import { Plus, Search } from 'lucide-react';
-import { useCallback, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Layers, Plus, Search } from 'lucide-react';
+import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import Toast from '../components/common/Toast';
 import TripSummaryCard from '../components/home/TripSummaryCard';
 import GlobeMap from '../components/map/GlobeMap';
@@ -16,19 +16,34 @@ import { getTravelStatus } from '../utils/travelStatus';
  * SRS 1 - 홈 화면 (지구본)
  * - 1.1 지구본 지도 조회 + 1.2 여행 경로 시각화 → GlobeMap
  * - 확정사항 #7: 스마트 기본값(진행 중/최근 여행만 표시, 없으면 전체 합산)
+ * - 지도 표시 모드 토글: 세션 한정 전체보기 강제 전환 (Home 이탈 시 리셋, 확정사항 #5)
  * - 업로드 플로우: + 버튼 → UploadSheet → 분석 → (GPS 누락 안내) → 카드/마커 갱신
  */
 export default function HomePage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { travels, smartMode, markersForMode, loading, toggleVisited, refresh } =
     useHomeMap();
   const { toastMessage, showToast } = useToast();
+
+  // 전체보기 강제 토글. 로컬 state이므로 Home을 벗어나면 자동 리셋된다
+  const [forceAllView, setForceAllView] = useState(false);
+
+  // Profile TRIPS 통계 등 외부 진입점에서 전체보기 모드로 열기
+  useEffect(() => {
+    const state = location.state as { mapView?: string } | null;
+    if (state?.mapView === 'all') {
+      setForceAllView(true);
+      navigate(location.pathname, { replace: true, state: null });
+    }
+  }, [location, navigate]);
 
   // 진행 중(ON_TRIP) 여행 우선, 없으면 최신 여행 카드 노출
   const featuredTravel =
     travels.find((t) => getTravelStatus(t) === 'ON_TRIP') ?? travels[0] ?? null;
 
-  const displayedMarkers = markersForMode(smartMode);
+  const effectiveMode = forceAllView ? ({ type: 'all' } as const) : smartMode;
+  const displayedMarkers = markersForMode(effectiveMode);
 
   // 확정사항 #2 - 업로드 완료 시 상세로 이동하지 않고 지도 마커 + 하단 카드만 갱신
   const handleUploadComplete = useCallback(() => {
@@ -60,6 +75,19 @@ export default function HomePage() {
           Travelog
         </h1>
         <div className="pointer-events-auto flex gap-3">
+          <button
+            type="button"
+            aria-label="현재 여행 / 전체 여행 전환"
+            aria-pressed={forceAllView}
+            onClick={() => setForceAllView((prev) => !prev)}
+            className={`flex h-11 w-11 items-center justify-center rounded-full border backdrop-blur-md transition-colors ${
+              forceAllView
+                ? 'border-white bg-white text-black'
+                : 'border-white/20 bg-white/10 text-white'
+            }`}
+          >
+            <Layers className="h-5 w-5" />
+          </button>
           <button
             type="button"
             aria-label="여행 검색"
