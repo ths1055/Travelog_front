@@ -1,6 +1,6 @@
 import { ArrowLeft, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { fetchPublicTravels } from '../services/travelService';
 import type { PublicTravel } from '../types';
 
@@ -10,14 +10,21 @@ const SUGGESTED_KEYWORDS = ['일본', '오사카', '도쿄', '제주', '벚꽃']
 const SEARCH_DEBOUNCE_MS = 250;
 
 /**
- * 여행 검색 — 추천 태그 → 키워드 입력 → 공개 여행 결과 리스트
+ * 여행 검색 — 추천 태그 → 키워드 입력 → 공개 여행 결과 리스트.
+ * 검색어는 URL 쿼리(?q=)에 보관해 상세에서 뒤로가기 시 결과가 복원된다.
  */
 export default function SearchPage() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [keyword, setKeyword] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const keyword = searchParams.get('q') ?? '';
   const [results, setResults] = useState<PublicTravel[]>([]);
   const [searching, setSearching] = useState(false);
+
+  // 타이핑마다 히스토리가 쌓이지 않도록 replace로 URL만 갱신
+  const setKeyword = (value: string) => {
+    setSearchParams(value ? { q: value } : {}, { replace: true });
+  };
 
   useEffect(() => {
     inputRef.current?.focus();

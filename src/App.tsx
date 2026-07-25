@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AppLayout from './layouts/AppLayout';
 import HomePage from './pages/HomePage';
+import LoginPage from './pages/LoginPage';
 import PlaceDetailPage from './pages/PlaceDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchDetailPage from './pages/SearchDetailPage';
@@ -11,7 +13,32 @@ import TravelsPage from './pages/TravelsPage';
 
 export default function App() {
   return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  );
+}
+
+/** 로그인/게스트가 아니면 로그인 화면으로 보낸다 */
+function RequireAuth() {
+  const { status } = useAuth();
+  if (status === 'anonymous') return <Navigate to="/login" replace />;
+  return <Outlet />;
+}
+
+function AppRoutes() {
+  return (
     <Routes>
+      <Route
+        path="/login"
+        element={
+          <FullScreen>
+            <LoginPage />
+          </FullScreen>
+        }
+      />
+      {/* 로그인/게스트만 접근 가능한 화면들 */}
+      <Route element={<RequireAuth />}>
       {/* BottomNav가 있는 메인 탭 화면들 */}
       <Route element={<AppLayout />}>
         <Route path="/" element={<HomePage />} />
@@ -51,6 +78,7 @@ export default function App() {
           </FullScreen>
         }
       />
+      </Route>
     </Routes>
   );
 }

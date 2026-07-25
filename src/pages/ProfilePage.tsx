@@ -1,7 +1,9 @@
 import { Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import Toast from '../components/common/Toast';
 import { COUNTRY_FLAGS, DEFAULT_COUNTRY_FLAG } from '../constants/countryFlags';
+import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../hooks/useToast';
 import { fetchTravels } from '../services/travelService';
 import { fetchProfile } from '../services/userService';
@@ -17,6 +19,8 @@ interface CountryStat {
  * 통계(국가/여행/사진 수)와 방문 국가 목록은 실제 여행 데이터에서 집계한다.
  */
 export default function ProfilePage() {
+  const navigate = useNavigate();
+  const { isGuest, logout } = useAuth();
   const { toastMessage, showToast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [travels, setTravels] = useState<Travel[]>([]);
@@ -70,13 +74,20 @@ export default function ProfilePage() {
       </div>
 
       <div className="px-6">
-        {/* 게스트 모드 안내 (로그인 단계에서 상태 연결) */}
-        {profile.isGuest && (
-          <div className="mb-4 rounded-2xl bg-zinc-100 p-4">
+        {/* 게스트 모드 안내 — 탭하면 로그인 화면으로 */}
+        {isGuest && (
+          <button
+            type="button"
+            className="mb-4 w-full rounded-2xl bg-zinc-100 p-4 text-left"
+            onClick={() => {
+              logout();
+              navigate('/login', { replace: true });
+            }}
+          >
             <p className="text-xs font-bold text-zinc-500">
               게스트 모드입니다. 로그인하고 기록을 저장하세요.
             </p>
-          </div>
+          </button>
         )}
 
         <h3 className="mb-3 text-sm font-bold tracking-wider text-zinc-400 uppercase">
