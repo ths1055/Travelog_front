@@ -1,12 +1,14 @@
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, Pencil, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Toast from '../components/common/Toast';
 import MiniRouteMap from '../components/map/MiniRouteMap';
+import AddPlaceSheet from '../components/travel/AddPlaceSheet';
 import PlaceListItem from '../components/travel/PlaceListItem';
 import TravelEditSheet from '../components/travel/TravelEditSheet';
 import { useToast } from '../hooks/useToast';
 import { useTravel } from '../hooks/useTravel';
+import { addPlaceToTravel } from '../services/travelService';
 
 /**
  * SRS 5 - 여행 세부 페이지.
@@ -16,9 +18,10 @@ import { useTravel } from '../hooks/useTravel';
 export default function TravelDetailPage() {
   const { travelId } = useParams<{ travelId: string }>();
   const navigate = useNavigate();
-  const { travel, loading, update } = useTravel(travelId);
+  const { travel, loading, update, setTravel } = useTravel(travelId);
   const { toastMessage, showToast } = useToast();
   const [editOpen, setEditOpen] = useState(false);
+  const [addPlaceOpen, setAddPlaceOpen] = useState(false);
   const location = useLocation();
 
   // Place Detail에서 저장 후 복귀 시 전달된 토스트 표시 (1회성 state 소비)
@@ -112,6 +115,16 @@ export default function TravelDetailPage() {
               ))}
           </div>
         )}
+
+        {/* SRS 4.1 - 방문지 수동 추가 */}
+        <button
+          type="button"
+          onClick={() => setAddPlaceOpen(true)}
+          className="mt-3 flex w-full items-center justify-center gap-2 rounded-[1.5rem] border-2 border-dashed border-zinc-300 py-4 font-bold text-zinc-400"
+        >
+          <Plus className="h-5 w-5" />
+          방문지 추가
+        </button>
       </div>
 
       <TravelEditSheet
@@ -119,6 +132,17 @@ export default function TravelDetailPage() {
         open={editOpen}
         onClose={() => setEditOpen(false)}
         onSave={update}
+        showToast={showToast}
+      />
+      <AddPlaceSheet
+        travel={travel}
+        open={addPlaceOpen}
+        onClose={() => setAddPlaceOpen(false)}
+        onSave={async (input) => {
+          const updated = await addPlaceToTravel(travel.id, input);
+          setTravel(updated);
+          showToast('방문지를 추가했어요');
+        }}
         showToast={showToast}
       />
       <Toast message={toastMessage} />

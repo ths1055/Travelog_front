@@ -12,35 +12,38 @@ const SEARCH_DEBOUNCE_MS = 250;
 /**
  * 여행 검색 — 추천 태그 → 키워드 입력 → 공개 여행 결과 리스트.
  * 검색어는 URL 쿼리(?q=)에 보관해 상세에서 뒤로가기 시 결과가 복원된다.
+ *
+ * 입력값은 로컬 state로만 제어한다. 키 입력마다 URL을 갱신하면
+ * 라우터 왕복 중에 한글 IME 조합이 끊겨 글자가 깨지기 때문에,
+ * URL 동기화는 디바운스된 검색 시점에만 수행한다.
  */
 export default function SearchPage() {
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
   const [searchParams, setSearchParams] = useSearchParams();
-  const keyword = searchParams.get('q') ?? '';
+  // 상세에서 뒤로가기로 재진입하면 URL(?q=)에서 검색어 복원
+  const [keyword, setKeyword] = useState(() => searchParams.get('q') ?? '');
   const [results, setResults] = useState<PublicTravel[]>([]);
   const [searching, setSearching] = useState(false);
-
-  // 타이핑마다 히스토리가 쌓이지 않도록 replace로 URL만 갱신
-  const setKeyword = (value: string) => {
-    setSearchParams(value ? { q: value } : {}, { replace: true });
-  };
 
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  // 디바운스 검색. 이전 요청 결과가 늦게 도착해도 무시 (cancelled)
+  // 디바운스 검색 + URL 동기화. 이전 요청 결과가 늦게 도착해도 무시 (cancelled)
   useEffect(() => {
     const trimmed = keyword.trim();
     if (!trimmed) {
       setResults([]);
       setSearching(false);
+      setSearchParams({}, { replace: true });
       return;
     }
     let cancelled = false;
     setSearching(true);
     const timer = setTimeout(() => {
+      // 타이핑마다 히스토리가 쌓이지 않도록 replace로 URL만 갱신
+      setSearchParams({ q: trimmed }, { replace: true });
       fetchPublicTravels(trimmed)
         .then((data) => {
           if (!cancelled) setResults(data);
@@ -54,7 +57,7 @@ export default function SearchPage() {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [keyword]);
+  }, [keyword, setSearchParams]);
 
   const hasKeyword = keyword.trim().length > 0;
 

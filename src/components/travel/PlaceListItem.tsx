@@ -13,8 +13,10 @@ const DIARY_PREVIEW_MAX_LENGTH = 20;
  */
 export default function PlaceListItem({ travel, place, onOpen }: PlaceListItemProps) {
   const diary = travel.diaries.find((d) => d.placeId === place.id);
-  const thumbnail =
-    travel.photos.find((p) => p.placeId === place.id)?.imageUrl ?? travel.coverImageUrl;
+  const placePhoto = travel.photos.find((p) => p.placeId === place.id);
+  // 확정사항 #8 - 사진 유무 = 방문/예정. 예정 방문지는 배지로 구분
+  const isPlanned = placePhoto === undefined;
+  const thumbnail = placePhoto?.imageUrl ?? travel.coverImageUrl;
 
   const preview =
     diary && diary.content.length > DIARY_PREVIEW_MAX_LENGTH
@@ -32,7 +34,14 @@ export default function PlaceListItem({ travel, place, onOpen }: PlaceListItemPr
           {place.order}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-black">{place.name}</p>
+          <div className="flex items-center gap-2">
+            <p className="truncate text-sm font-bold text-black">{place.name}</p>
+            {isPlanned && (
+              <span className="shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-[10px] font-bold text-zinc-500">
+                예정
+              </span>
+            )}
+          </div>
           <p className="text-xs text-zinc-400">{place.timeLabel}</p>
         </div>
         <img

@@ -188,6 +188,47 @@ export async function updateTravel(travelId: string, patch: TravelPatch): Promis
 }
 
 /**
+ * SRS 4.1 - 방문지 수동 추가 (장소 검색 또는 지도 탭으로 위치 지정).
+ * 리스트 맨 끝(order = 마지막 + 1)에 추가되며, 사진이 없으므로
+ * 확정사항 #8에 따라 지도에는 예정(회색) 마커로 표시된다.
+ */
+export async function addPlaceToTravel(
+  travelId: string,
+  input: { name: string; latitude: number; longitude: number },
+): Promise<Travel> {
+  await simulateLatency(0);
+  const target = travels.find((t) => t.id === travelId);
+  if (!target) throw new Error('여행을 찾을 수 없어요');
+
+  // 예외 처리: 장소명 누락
+  const name = input.name.trim();
+  if (name.length === 0) throw new Error('장소명을 입력해주세요');
+  // 예외 처리: 좌표 누락/비정상 (위치 미지정 저장 시도)
+  if (!Number.isFinite(input.latitude) || !Number.isFinite(input.longitude)) {
+    throw new Error('위치를 지정해주세요');
+  }
+
+  const nextOrder = target.places.reduce((max, p) => Math.max(max, p.order), 0) + 1;
+  const updated: Travel = {
+    ...target,
+    places: [
+      ...target.places,
+      {
+        id: `${travelId}-place-manual-${Date.now()}`,
+        travelId,
+        name,
+        latitude: input.latitude,
+        longitude: input.longitude,
+        order: nextOrder,
+        timeLabel: '시간 미정',
+      },
+    ],
+  };
+  travels = travels.map((t) => (t.id === travelId ? updated : t));
+  return { ...updated };
+}
+
+/**
  * SRS 5.1 - 방문지에 사진 추가 (EXIF 메타는 uploadService.parsePhotoMeta로 추출).
  */
 export async function addPhotosToPlace(
