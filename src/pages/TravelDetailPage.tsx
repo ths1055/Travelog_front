@@ -9,6 +9,7 @@ import TravelEditSheet from '../components/travel/TravelEditSheet';
 import { useToast } from '../hooks/useToast';
 import { useTravel } from '../hooks/useTravel';
 import { addPlaceToTravel } from '../services/travelService';
+import { formatDateRange } from '../utils/formatDateRange';
 
 /**
  * SRS 5 - 여행 세부 페이지.
@@ -81,7 +82,7 @@ export default function TravelDetailPage() {
         </button>
         <div className="absolute bottom-6 left-6">
           <p className="mb-1 text-xs font-bold tracking-widest text-white/70 uppercase">
-            AI Generated Title
+            {formatDateRange(travel.startDate, travel.endDate)}
           </p>
           <h2 className="text-2xl font-black text-white">{travel.aiTitle}</h2>
         </div>
