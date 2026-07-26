@@ -11,7 +11,11 @@ const SOCIAL_BUTTONS = [
   { label: 'Apple로 계속하기', bg: '#000000', color: '#FFFFFF' },
 ] as const;
 
-const FOOTER_LINKS = ['아이디 찾기', '비밀번호 찾기', '회원가입'] as const;
+const FOOTER_LINKS = [
+  { label: '아이디 찾기', to: '/find-email' },
+  { label: '비밀번호 찾기', to: '/find-password' },
+  { label: '회원가입', to: '/signup' },
+] as const;
 
 /** 로그인 화면 — 이메일 로그인 / 소셜(준비 중) / 게스트 시작 */
 export default function LoginPage() {
@@ -93,10 +97,10 @@ export default function LoginPage() {
 
       <div className="mb-6 flex items-center gap-2 text-xs font-medium text-zinc-400">
         {FOOTER_LINKS.map((link, i) => (
-          <span key={link} className="flex items-center gap-2">
+          <span key={link.label} className="flex items-center gap-2">
             {i > 0 && <span>·</span>}
-            <button type="button" onClick={() => showToast('곧 제공될 기능이에요')}>
-              {link}
+            <button type="button" onClick={() => navigate(link.to)}>
+              {link.label}
             </button>
           </span>
         ))}

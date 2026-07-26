@@ -21,3 +21,8 @@ export async function fetchProfile(): Promise<UserProfile> {
 export function setGuestMode(isGuest: boolean): void {
   profile = { ...profile, isGuest };
 }
+
+/** 로그인/회원가입 성공 시 프로필을 실제 계정 정보로 동기화 */
+export function updateProfile(patch: Partial<Pick<UserProfile, 'nickname' | 'bio'>>): void {
+  profile = { ...profile, ...patch };
+}

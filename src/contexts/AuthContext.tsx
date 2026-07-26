@@ -6,14 +6,17 @@ import {
   type ReactNode,
 } from 'react';
 import * as authService from '../services/authService';
-import type { AuthStatus } from '../services/authService';
+import type { AuthStatus, SignupInput } from '../services/authService';
+import * as userService from '../services/userService';
 
 interface AuthContextValue {
   status: AuthStatus;
   isGuest: boolean;
   login: (email: string, password: string) => Promise<void>;
+  signup: (input: SignupInput) => Promise<void>;
   startGuest: () => void;
   logout: () => void;
+  withdrawAccount: (password: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -22,7 +25,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<AuthStatus>(authService.getStoredStatus);
 
   const login = useCallback(async (email: string, password: string) => {
-    await authService.login(email, password); // 검증 실패 시 throw
+    const account = await authService.login(email, password); // 검증 실패 시 throw
+    userService.updateProfile({ nickname: account.name });
+    setStatus('authenticated');
+  }, []);
+
+  const signup = useCallback(async (input: SignupInput) => {
+    const account = await authService.signup(input); // 검증/중복 실패 시 throw
+    userService.updateProfile({ nickname: account.name });
     setStatus('authenticated');
   }, []);
 
@@ -36,9 +46,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('anonymous');
   }, []);
 
+  const withdrawAccount = useCallback(async (password: string) => {
+    await authService.withdrawAccount(password); // 비밀번호 불일치 시 throw
+    setStatus('anonymous');
+  }, []);
+
   return (
     <AuthContext.Provider
-      value={{ status, isGuest: status === 'guest', login, startGuest, logout }}
+      value={{
+        status,
+        isGuest: status === 'guest',
+        login,
+        signup,
+        startGuest,
+        logout,
+        withdrawAccount,
+      }}
     >
       {children}
     </AuthContext.Provider>

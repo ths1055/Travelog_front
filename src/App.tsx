@@ -8,6 +8,7 @@ import PlaceDetailPage from './pages/PlaceDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchDetailPage from './pages/SearchDetailPage';
 import SearchPage from './pages/SearchPage';
+import SignupPage from './pages/SignupPage';
 import TravelDetailPage from './pages/TravelDetailPage';
 import TravelsPage from './pages/TravelsPage';
 
@@ -34,6 +35,14 @@ function AppRoutes() {
         element={
           <FullScreen>
             <LoginPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/signup"
+        element={
+          <FullScreen>
+            <SignupPage />
           </FullScreen>
         }
       />
