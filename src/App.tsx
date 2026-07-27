@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AppLayout from './layouts/AppLayout';
+import FindEmailPage from './pages/FindEmailPage';
+import FindPasswordPage from './pages/FindPasswordPage';
 import HomePage from './pages/HomePage';
 import LoginPage from './pages/LoginPage';
 import PlaceDetailPage from './pages/PlaceDetailPage';
@@ -43,6 +45,22 @@ function AppRoutes() {
         element={
           <FullScreen>
             <SignupPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/find-email"
+        element={
+          <FullScreen>
+            <FindEmailPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/find-password"
+        element={
+          <FullScreen>
+            <FindPasswordPage />
           </FullScreen>
         }
       />
