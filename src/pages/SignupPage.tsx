@@ -18,6 +18,9 @@ export default function SignupPage() {
   const [birthDate, setBirthDate] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
+  // 에러 메시지
+  const [pwError, setPwError] = useState('');
+
   const handleSubmit = async () => {
     setSubmitting(true);
     try {
@@ -28,6 +31,24 @@ export default function SignupPage() {
       // 예외 처리: 형식 오류/비밀번호 불일치/이메일 중복 등 (SRS 0.1.1 포함)
       showToast(err instanceof Error ? err.message : '회원가입에 실패했어요');
       setSubmitting(false);
+    }
+  };
+
+   // 패스워드 입력 감지 및 일치 검사
+  const handlePWChange = (value: string) => {
+    setPassword(value);
+    if (passwordConfirm && value !== passwordConfirm) {
+      setPwError("비밀번호가 일치하지 않습니다.");
+    } else {
+      setPwError('');
+    }
+  };
+  const handlePWConfirmChange = (value: string) => {
+    setPasswordConfirm(value);
+    if (password && password !== value) {
+      setPwError("비밀번호가 일치하지 않습니다.");
+    } else {
+      setPwError('');
     }
   };
 
@@ -67,7 +88,7 @@ export default function SignupPage() {
         <input
           type="password"
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(e) => handlePWChange(e.target.value)}
           placeholder="비밀번호 (8자 이상)"
           autoComplete="new-password"
           className="h-12 w-full rounded-2xl bg-zinc-50 px-4 text-sm font-bold text-black placeholder-zinc-400"
@@ -75,11 +96,14 @@ export default function SignupPage() {
         <input
           type="password"
           value={passwordConfirm}
-          onChange={(e) => setPasswordConfirm(e.target.value)}
+          onChange={(e) => handlePWConfirmChange(e.target.value)}
           placeholder="비밀번호 확인"
           autoComplete="new-password"
           className="h-12 w-full rounded-2xl bg-zinc-50 px-4 text-sm font-bold text-black placeholder-zinc-400"
         />
+        <span className="block min-h-[18px] mt-1 ml-2 text-xs text-red-500">
+          {pwError}
+        </span>
         <div>
           <label className="mb-1.5 block px-1 text-xs font-bold text-zinc-400">
             생년월일
