@@ -10,6 +10,7 @@ import PlaceDetailPage from './pages/PlaceDetailPage';
 import ProfilePage from './pages/ProfilePage';
 import SearchDetailPage from './pages/SearchDetailPage';
 import SearchPage from './pages/SearchPage';
+import SettingsPage from './pages/SettingsPage';
 import SignupPage from './pages/SignupPage';
 import TravelDetailPage from './pages/TravelDetailPage';
 import TravelsPage from './pages/TravelsPage';
@@ -102,6 +103,14 @@ function AppRoutes() {
         element={
           <FullScreen>
             <PlaceDetailPage />
+          </FullScreen>
+        }
+      />
+      <Route
+        path="/settings"
+        element={
+          <FullScreen>
+            <SettingsPage />
           </FullScreen>
         }
       />

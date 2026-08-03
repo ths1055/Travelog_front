@@ -1,10 +1,11 @@
-import { Settings } from 'lucide-react';
+import { Pencil, Settings } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Toast from '../components/common/Toast';
 import { COUNTRY_FLAGS, DEFAULT_COUNTRY_FLAG } from '../constants/countryFlags';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../hooks/useToast';
+import ProfileEditSheet from '../components/profile/ProfileEditSheet';
 import { fetchTravels } from '../services/travelService';
 import { fetchProfile } from '../services/userService';
 import type { Travel, UserProfile } from '../types';
@@ -24,6 +25,7 @@ export default function ProfilePage() {
   const { toastMessage, showToast } = useToast();
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [travels, setTravels] = useState<Travel[]>([]);
+  const [editOpen, setEditOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -51,20 +53,34 @@ export default function ProfilePage() {
 
   return (
     <div className="flex h-full flex-col overflow-y-auto bg-white pb-32">
-      {/* 프로필 헤더 */}
-      <div className="flex items-center gap-4 px-6 pt-12 pb-4">
-        <div className="h-16 w-16 overflow-hidden rounded-full bg-zinc-200">
-          <img
-            src={profile.avatarUrl}
-            alt={profile.nickname}
-            className="h-full w-full object-cover"
-          />
+      {/* 프로필 헤더 - SRS 2.1: 탭 또는 연필 아이콘으로 편집 (게스트는 편집 불가) */}
+      <button
+        type="button"
+        disabled={isGuest}
+        onClick={() => setEditOpen(true)}
+        className="flex items-center gap-4 px-6 pt-12 pb-4 text-left disabled:pointer-events-none"
+      >
+        <div className="relative h-16 w-16 shrink-0">
+          <div className="h-16 w-16 overflow-hidden rounded-full bg-zinc-200">
+            <img
+              src={profile.avatarUrl}
+              alt={profile.nickname}
+              className="h-full w-full object-cover"
+            />
+          </div>
+          {!isGuest && (
+            <span className="absolute right-0 bottom-0 flex h-6 w-6 items-center justify-center rounded-full bg-black text-white">
+              <Pencil className="h-3 w-3" />
+            </span>
+          )}
         </div>
         <div>
           <h2 className="text-xl font-black text-black">{profile.nickname}</h2>
-          <p className="mt-0.5 text-sm text-zinc-500">{profile.bio}</p>
+          <p className="mt-0.5 text-sm text-zinc-500">
+            {profile.country ? `${profile.country} · ${profile.bio}` : profile.bio}
+          </p>
         </div>
-      </div>
+      </button>
 
       {/* 통계 (실데이터 집계). TRIPS는 홈 전체보기로 이동하는 보조 진입점 */}
       <div className="grid grid-cols-3 gap-4 px-6 py-6">
@@ -126,13 +142,21 @@ export default function ProfilePage() {
             type="button"
             aria-label="설정"
             className="flex h-12 w-12 items-center justify-center rounded-full bg-zinc-100 text-zinc-500"
-            onClick={() => showToast('곧 제공될 기능이에요')}
+            onClick={() => navigate('/settings')}
           >
             <Settings className="h-5 w-5" />
           </button>
         </div>
       </div>
 
+      <ProfileEditSheet
+        profile={profile}
+        travels={travels}
+        open={editOpen}
+        onClose={() => setEditOpen(false)}
+        onSaved={setProfile}
+        showToast={showToast}
+      />
       <Toast message={toastMessage} />
     </div>
   );

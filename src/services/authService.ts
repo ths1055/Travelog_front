@@ -217,8 +217,13 @@ export async function withdrawAccount(password: string): Promise<void> {
   }
   await simulateLatency();
   const account = accounts.find((a) => a.email === currentEmail);
+  // 예외 처리: mock 계정 목록에 없는 사용자 = 실제 백엔드 로그인 계정.
+  // 회원 탈퇴 API가 아직 없어 mock으로는 처리할 수 없으므로 정확한 사유를 안내한다.
+  if (!account) {
+    throw new Error('회원 탈퇴는 준비 중이에요');
+  }
   // 예외 처리: 비밀번호 불일치
-  if (!account || account.password !== password) {
+  if (account.password !== password) {
     throw new Error('비밀번호가 일치하지 않아요');
   }
   accounts = accounts.filter((a) => a.email !== currentEmail);

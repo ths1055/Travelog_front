@@ -99,5 +99,7 @@ export interface UserProfile {
   nickname: string;
   bio: string;
   avatarUrl: string;
+  /** 거주 국가/지역. 미설정이면 null (SRS 2.1) */
+  country: string | null;
   isGuest: boolean;
 }
